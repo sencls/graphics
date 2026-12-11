@@ -39,39 +39,39 @@ Eigen::Matrix4f get_model_matrix(float rotation_angle)
 Eigen::Matrix4f get_projection_matrix(float eye_fov, float aspect_ratio,
                                       float zNear, float zFar)
 {
-    // Students will implement this function
-
     Eigen::Matrix4f projection = Eigen::Matrix4f::Identity();
 
-    // TODO: Implement this function
-    // Create the projection matrix for the given parameters.
-    // Then return it.
+    const float fov = eye_fov * MY_PI / 180.0f;
 
-    zNear = -zNear;
-    zFar = -zFar;
-    eye_fov = eye_fov * MY_PI / 180.0f;
-    float top = tan(eye_fov / 2.0f) * zNear;
-    float bottom = -top;
-    float right = aspect_ratio * top;
-    float left = -right;
+    // zNear and zFar are positive distances.  The camera looks along -z, so
+    // the signed z coordinates of the near/far planes are negative.
+    const float n = -zNear;
+    const float f = -zFar;
 
-    Eigen::Matrix4f Matrix_perToOrtho;
-    Matrix_perToOrtho << zNear, 0, 0, 0,
-        0, zNear, 0, 0,
-        0, 0, zNear + zFar, -zNear * zFar,
-        0, 0, 0, 1;
-    Eigen::Matrix4f Matrix_move;
-    Matrix_move << 1, 0, 0, -(right + left) / 2.0f,
+    const float top = zNear * std::tan(fov / 2.0f);
+    const float bottom = -top;
+    const float right = aspect_ratio * top;
+    const float left = -right;
+
+    Eigen::Matrix4f persp_to_ortho = Eigen::Matrix4f::Identity();
+    persp_to_ortho << n, 0, 0, 0,
+        0, n, 0, 0,
+        0, 0, n + f, -n * f,
+        0, 0, 1, 0;
+
+    Eigen::Matrix4f translate = Eigen::Matrix4f::Identity();
+    translate << 1, 0, 0, -(right + left) / 2.0f,
         0, 1, 0, -(top + bottom) / 2.0f,
-        0, 0, 1, -(zNear + zFar) / 2.0f,
-        0, 0, 0, 1;
-    Eigen::Matrix4f Matrix_ortho;
-    Matrix_ortho << 2.0f / (right - left), 0, 0, 0,
-        0, 2.0f / (top - bottom), 0, 0,
-        0, 0, 2.0f / (zNear - zFar), 0,
+        0, 0, 1, -(n + f) / 2.0f,
         0, 0, 0, 1;
 
-    projection = Matrix_ortho * Matrix_move * Matrix_perToOrtho * projection;
+    Eigen::Matrix4f scale = Eigen::Matrix4f::Identity();
+    scale << 2.0f / (right - left), 0, 0, 0,
+        0, 2.0f / (top - bottom), 0, 0,
+        0, 0, 2.0f / (n - f), 0,
+        0, 0, 0, 1;
+
+    projection = scale * translate * persp_to_ortho;
 
     return projection;
 }
